@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>BioLab — Рефлексия «Наполни клетку»</title>
+<style>
+  :root{
+    --ink:#10233a;
+    --muted:#65758e;
+    --green:#45d483;
+    --green2:#14aa65;
+    --cyan:#47d7f4;
+    --blue:#3569ff;
+    --purple:#7d5cff;
+    --danger:#ff365a;
+    --glass:rgba(255,255,255,.12);
+    --glass2:rgba(255,255,255,.08);
+    --stroke:rgba(255,255,255,.22);
+    --shadow:0 20px 60px rgba(3,20,48,.28);
+    --scale:1;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;font-family:Inter,"Segoe UI",Arial,sans-serif;background:#07152a;color:#fff;overflow-x:hidden}
+  body{touch-action:manipulation}
+
+  /* WOW background */
+  .bg{
+    position:fixed;inset:0;z-index:-5;overflow:hidden;
+    background:
+      radial-gradient(circle at 15% 15%, rgba(57,221,173,.30), transparent 30%),
+      radial-gradient(circle at 85% 20%, rgba(85,102,255,.30), transparent 34%),
+      radial-gradient(circle at 50% 90%, rgba(0,192,255,.18), transparent 38%),
+      linear-gradient(145deg,#07152a 0%,#0b2141 46%,#0a1730 100%);
+  }
+  .bg::before{
+    content:"";position:absolute;inset:-25%;
+    background:conic-gradient(from 0deg at 50% 50%,transparent,rgba(58,242,183,.12),transparent,rgba(102,84,255,.13),transparent);
+    animation:spin 26s linear infinite;
+    filter:blur(35px);
+  }
+  .bg::after{
+    content:"";position:absolute;inset:0;opacity:.34;
+    background-image:
+      linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+      linear-gradient(90deg,rgba(255,255,255,.025) 1px, transparent 1px);
+    background-size:42px 42px;
+    mask-image:linear-gradient(to bottom,black,transparent 88%);
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .orb{position:fixed;border-radius:50%;filter:blur(1px);opacity:.65;z-index:-3;animation:float 8s ease-in-out infinite}
+  .orb.o1{width:110px;height:110px;background:radial-gradient(circle at 35% 30%,#7affcb,#19b976 45%,transparent 72%);left:3%;top:18%}
+  .orb.o2{width:84px;height:84px;background:radial-gradient(circle at 35% 30%,#9aa7ff,#5264ff 46%,transparent 72%);right:6%;top:12%;animation-delay:-2s}
+  .orb.o3{width:72px;height:72px;background:radial-gradient(circle at 35% 30%,#78eaff,#209eea 46%,transparent 72%);right:3%;bottom:11%;animation-delay:-4s}
+  @keyframes float{50%{transform:translateY(-18px) translateX(10px) scale(1.08)}}
+
+  .app-wrap{transform:scale(var(--scale));transform-origin:top center;transition:transform .2s ease;width:100%}
+  .app{width:min(1500px,calc(100vw - 28px));margin:14px auto 28px;padding:14px}
+
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    padding:12px 14px;border:1px solid var(--stroke);border-radius:22px;
+    background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.07));
+    backdrop-filter:blur(20px);box-shadow:var(--shadow)
+  }
+  .brand{display:flex;align-items:center;gap:12px;font-weight:900;letter-spacing:.2px}
+  .brand-mark{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(135deg,var(--green),var(--blue));box-shadow:0 10px 24px rgba(49,189,151,.25);font-size:22px}
+  .brand small{display:block;color:#afbdd4;font-weight:600;font-size:12px;margin-top:2px}
+  .toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .btn,.mini-btn{
+    border:1px solid rgba(255,255,255,.18);color:#fff;background:rgba(255,255,255,.10);
+    border-radius:14px;font-weight:800;cursor:pointer;transition:.16s ease;backdrop-filter:blur(10px)
+  }
+  .btn{padding:11px 15px}.mini-btn{width:42px;height:42px;font-size:21px}
+  .btn:hover,.mini-btn:hover{transform:translateY(-2px);background:rgba(255,255,255,.16)}
+  .btn.primary{background:linear-gradient(135deg,#40dc8f,#297dff);border-color:transparent;box-shadow:0 10px 25px rgba(32,173,151,.23)}
+  .counter-box{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);padding:5px;border-radius:14px}
+  .counter-box label{font-size:12px;color:#b7c7db;font-weight:700;padding-left:7px}
+  #childrenCount{width:62px;height:36px;border:0;border-radius:10px;text-align:center;font-size:17px;font-weight:900;color:#12304d;background:#f5fbff;outline:none}
+
+  .hero{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin:16px 2px 12px;padding:8px 6px}
+  .hero h1{margin:0;font-size:clamp(26px,3vw,48px);line-height:1.05;max-width:900px;letter-spacing:-1px}
+  .hero h1 span{background:linear-gradient(90deg,#88ffd0,#75ddff,#9ba5ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{margin:8px 0 0;color:#afbdd4;max-width:850px;font-size:clamp(13px,1.25vw,18px);line-height:1.5}
+  .hero-side{min-width:285px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:12px 14px;backdrop-filter:blur(14px)}
+  .progress-line{height:9px;background:rgba(255,255,255,.10);border-radius:999px;overflow:hidden;margin-top:8px}
+  .progress-line>div{height:100%;width:0;background:linear-gradient(90deg,#39dc8e,#46d4ff,#6e77ff);border-radius:999px;transition:width .35s ease}
+
+  .cells-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:stretch}
+  .cell-card{
+    position:relative;min-height:600px;border-radius:30px;padding:16px;overflow:hidden;
+    background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.065));
+    border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(22px);box-shadow:var(--shadow)
+  }
+  .cell-card::before{content:"";position:absolute;inset:-60px;background:radial-gradient(circle at 50% 20%,rgba(77,236,178,.13),transparent 38%);pointer-events:none}
+  .card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;position:relative;z-index:5}
+  .student-badge{display:flex;align-items:center;gap:9px;font-weight:900}
+  .student-no{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#55e69e,#4975ff);box-shadow:0 9px 20px rgba(57,195,157,.2)}
+  .level-pill{font-size:12px;font-weight:900;padding:8px 10px;border-radius:999px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.15);color:#c8d5e8}
+
+  .plant-cell-wrap{position:relative;height:360px;margin-top:10px;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
+  .plant-cell{
+    width:min(91%,370px);height:315px;position:relative;border-radius:62px 72px 56px 68px;
+    border:12px solid rgba(133,231,123,.85);
+    background:linear-gradient(145deg,rgba(191,255,190,.12),rgba(96,203,255,.08));
+    box-shadow:inset 0 0 0 5px rgba(246,255,215,.35),inset 0 0 35px rgba(96,255,182,.14),0 18px 50px rgba(0,0,0,.24);
+    overflow:hidden;cursor:ns-resize;transition:filter .3s ease,transform .3s ease
+  }
+  .plant-cell.dragging{filter:brightness(1.07);transform:scale(1.015)}
+  .plant-cell::before{
+    content:"";position:absolute;inset:16px;border-radius:48px 56px 44px 54px;border:3px solid rgba(137,255,191,.70);box-shadow:inset 0 0 22px rgba(89,229,198,.16);z-index:5;pointer-events:none
+  }
+  .plant-cell::after{
+    content:"";position:absolute;inset:0;opacity:.22;pointer-events:none;z-index:7;
+    background:linear-gradient(110deg,transparent 12%,rgba(255,255,255,.65) 23%,transparent 36%)
+  }
+  .vacuole{
+    position:absolute;left:44px;right:44px;top:42px;bottom:36px;border-radius:46% 42% 48% 45%;overflow:hidden;
+    background:rgba(134,217,255,.10);border:2px solid rgba(153,238,255,.30);z-index:2;box-shadow:inset 0 0 24px rgba(83,228,255,.11)
+  }
+  .water{
+    position:absolute;left:-5%;right:-5%;bottom:0;height:0%;
+    background:linear-gradient(180deg,rgba(91,222,255,.92),rgba(40,121,255,.94) 55%,rgba(53,88,230,.96));
+    box-shadow:inset 0 18px 32px rgba(255,255,255,.14);transition:height .06s linear;will-change:height
+  }
+  .water-surface{
+    position:absolute;left:-12%;width:124%;height:26px;top:-13px;border-radius:50%;
+    background:linear-gradient(180deg,rgba(198,248,255,.95),rgba(90,215,255,.78));
+    box-shadow:0 -3px 11px rgba(130,240,255,.65),inset 0 3px 8px rgba(255,255,255,.45);
+    transform:rotate(var(--tilt,0deg)) scaleX(var(--stretch,1));transform-origin:center;transition:transform .06s linear
+  }
+  .water-glint{position:absolute;left:18%;top:12%;width:15%;height:70%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.35),transparent);filter:blur(2px)}
+
+  .chloroplast{position:absolute;width:35px;height:17px;border-radius:50%;background:linear-gradient(180deg,#75ef83,#1ea95e);border:2px solid rgba(214,255,184,.65);box-shadow:inset 0 0 0 2px rgba(0,106,64,.15);z-index:3;opacity:.9;animation:organelle 5s ease-in-out infinite}
+  .chloroplast::before,.chloroplast::after{content:"";position:absolute;left:7px;right:7px;height:2px;background:rgba(0,106,64,.35);border-radius:10px}
+  .chloroplast::before{top:5px}.chloroplast::after{top:9px}
+  .c1{left:28px;top:55px;transform:rotate(25deg)}.c2{right:30px;top:74px;transform:rotate(-25deg);animation-delay:-1s}.c3{left:24px;bottom:50px;transform:rotate(-16deg);animation-delay:-2s}.c4{right:26px;bottom:55px;transform:rotate(18deg);animation-delay:-3s}
+  @keyframes organelle{50%{translate:0 -5px}}
+  .nucleus{position:absolute;width:64px;height:64px;border-radius:50%;right:28px;top:145px;background:radial-gradient(circle at 35% 32%,#f4b9ff,#9d69ed 55%,#623fc0 100%);border:4px solid rgba(238,216,255,.65);z-index:4;box-shadow:0 10px 25px rgba(78,31,140,.25)}
+  .nucleus::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;left:18px;top:17px;background:#5c39b4;box-shadow:inset 0 0 8px rgba(255,255,255,.25)}
+
+  .scale{position:absolute;right:8px;top:50%;transform:translateY(-50%);height:255px;display:flex;flex-direction:column-reverse;justify-content:space-between;z-index:8;pointer-events:none}
+  .scale span{display:flex;align-items:center;justify-content:flex-end;gap:4px;color:#e6f5ff;font-size:10px;font-weight:900;text-shadow:0 2px 5px #0008}
+  .scale span::before{content:"";width:10px;height:1px;background:#dff8ff;opacity:.85}
+
+  .finger-hint{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);z-index:8;font-size:12px;color:#c7d9ea;background:rgba(7,21,42,.64);border:1px solid rgba(255,255,255,.12);padding:7px 10px;border-radius:999px;backdrop-filter:blur(10px);pointer-events:none;transition:opacity .25s}
+
+  .burst-ring{position:absolute;inset:50% auto auto 50%;width:30px;height:30px;border:4px solid rgba(255,75,105,.95);border-radius:50%;transform:translate(-50%,-50%) scale(.1);opacity:0;z-index:25;pointer-events:none}
+  .cell-card.burst .burst-ring{animation:burstRing .65s ease-out forwards}
+  @keyframes burstRing{60%{opacity:1}100%{transform:translate(-50%,-50%) scale(12);opacity:0}}
+  .cell-card.burst .plant-cell{animation:cellBurst .55s ease forwards}
+  @keyframes cellBurst{0%{transform:scale(1)}40%{transform:scale(1.06);filter:saturate(1.4) brightness(1.15)}100%{transform:scale(.92);filter:blur(1px) brightness(.6);opacity:.45}}
+  .x-overlay{position:absolute;inset:62px 14px 130px;display:grid;place-items:center;z-index:30;pointer-events:none;opacity:0;transform:scale(.6);transition:.22s}
+  .x-overlay.show{opacity:1;transform:scale(1)}
+  .x-icon{width:112px;height:112px;border-radius:32px;display:grid;place-items:center;background:linear-gradient(145deg,#ff6e86,#da113a);font-size:74px;font-weight:900;box-shadow:0 18px 45px rgba(255,40,77,.38);border:2px solid rgba(255,255,255,.35)}
+
+  .question-panel{position:relative;z-index:9;margin-top:5px;min-height:145px;border-radius:20px;padding:13px 14px;background:rgba(4,18,38,.58);border:1px solid rgba(255,255,255,.13);backdrop-filter:blur(14px);display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+  .question-panel.empty{color:#9eb0c8;justify-content:center;text-align:center}
+  .q-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .q-level{font-size:11px;font-weight:900;letter-spacing:.5px;text-transform:uppercase;padding:6px 9px;border-radius:999px;background:linear-gradient(135deg,rgba(68,222,145,.22),rgba(76,106,255,.28));border:1px solid rgba(146,255,211,.18)}
+  .difficulty{font-size:11px;color:#c7d5e8}
+  .q-text{font-size:15px;line-height:1.38;font-weight:800;color:#f5fbff}
+  .q-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .q-actions button{border:0;border-radius:11px;padding:8px 10px;font-weight:900;cursor:pointer}
+  .done-btn{background:linear-gradient(135deg,#3fdc8c,#2ba6d6);color:#06263b}
+  .retry-btn{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.15)!important}
+
+  .legend{margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .legend-card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:10px 12px;color:#b7c6db;font-size:12px;line-height:1.45}
+  .legend-card strong{color:#fff}
+
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(30px);opacity:0;z-index:100;background:rgba(5,20,40,.92);border:1px solid rgba(255,255,255,.16);padding:12px 16px;border-radius:16px;box-shadow:var(--shadow);font-weight:800;transition:.25s;pointer-events:none;max-width:min(90vw,720px);text-align:center;backdrop-filter:blur(18px)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .finish-modal{position:fixed;inset:0;z-index:120;background:rgba(2,9,20,.68);display:none;place-items:center;backdrop-filter:blur(10px)}
+  .finish-modal.show{display:grid}
+  .finish-card{width:min(560px,90vw);text-align:center;padding:32px;border-radius:30px;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.10));border:1px solid rgba(255,255,255,.2);box-shadow:0 24px 90px rgba(0,0,0,.38)}
+  .finish-card .emoji{font-size:58px}.finish-card h2{margin:8px 0;font-size:32px}.finish-card p{color:#bed0e4;line-height:1.55}
+
+  @media(max-width:1100px){.cells-grid{grid-template-columns:1fr}.cell-card{min-height:auto}.hero{align-items:flex-start;flex-direction:column}.hero-side{width:100%}.legend{grid-template-columns:1fr}}
+  @media(max-width:600px){.app{width:calc(100vw - 12px);padding:5px}.topbar{border-radius:16px}.hero h1{font-size:30px}.cell-card{padding:10px;border-radius:22px}.plant-cell-wrap{height:330px}.plant-cell{height:285px}.toolbar{width:100%}.counter-box{flex:1}.counter-box label{display:none}}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+
+<div class="app-wrap" id="appWrap">
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">Ψ</div>
+        <div>BioLab Reflection<small>Водный потенциал · интерактивная рефлексия</small></div>
+      </div>
+      <div class="toolbar">
+        <div class="counter-box" title="Количество учащихся в классе">
+          <label>Количество детей</label>
+          <button class="mini-btn" id="childMinus">−</button>
+          <input id="childrenCount" type="number" min="1" max="40" value="24" inputmode="numeric" />
+          <button class="mini-btn" id="childPlus">+</button>
+        </div>
+        <button class="mini-btn" id="zoomOut" title="Уменьшить страницу">−</button>
+        <button class="mini-btn" id="zoomIn" title="Увеличить страницу">＋</button>
+        <button class="btn" id="resetAll">↻ Начать сначала</button>
+        <button class="btn primary" id="fullscreenBtn">⛶ На весь экран</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div>
+        <h1>Рефлексия <span>«Наполни растительную клетку»</span></h1>
+        <p>До трёх учащихся одновременно поднимают уровень воды пальцем. Чем выше уровень — тем сложнее вопрос. В состоянии покоя поверхность воды остаётся горизонтальной, а при резком подъёме заметно колеблется. Переполнение клетки приводит к её «разрыву» — вопрос не появляется.</p>
+      </div>
+      <div class="hero-side">
+        <div style="display:flex;justify-content:space-between;gap:12px;align-items:center">
+          <strong>Прогресс класса</strong><span id="progressText" style="color:#93ffe0;font-weight:900">0 / 24</span>
+        </div>
+        <div class="progress-line"><div id="progressFill"></div></div>
+        <div style="margin-top:7px;color:#9fb1c8;font-size:12px">После ответа нажмите «Готово» — клетка освободится для следующего ученика.</div>
+      </div>
+    </section>
+
+    <section class="cells-grid" id="cellsGrid"></section>
+
+    <section class="legend">
+      <div class="legend-card"><strong>1–3 уровни · базовая рефлексия</strong><br>Что понял? Что запомнил? Что было самым понятным?</div>
+      <div class="legend-card"><strong>4–7 уровни · объяснение</strong><br>Что могу объяснить другому? Как связаны понятия? Где возникло затруднение?</div>
+      <div class="legend-card"><strong>8–10 уровни · анализ</strong><br>Как применить знания? Как избежать ошибки? Как сформулировать главный вывод урока?</div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="finish-modal" id="finishModal">
+  <div class="finish-card">
+    <div class="emoji">🌿💧✨</div>
+    <h2>Рефлексия завершена!</h2>
+    <p id="finishText">Все учащиеся приняли участие.</p>
+    <button class="btn primary" id="closeFinish">Продолжить</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {d:'Базовый', q:'Что нового я понял(а) сегодня на уроке о движении воды?'},
+  {d:'Базовый', q:'Какое понятие урока я запомнил(а) лучше всего?'},
+  {d:'Базовый+', q:'Что в теме «Водный потенциал» оказалось для меня самым понятным?'},
+  {d:'Средний', q:'Какое правило о направлении движения воды я уже могу сформулировать своими словами?'},
+  {d:'Средний', q:'Что я могу объяснить однокласснику о водном потенциале без помощи учебника?'},
+  {d:'Средний+', q:'Как я объясню связь осмотического потенциала и потенциала давления с водным потенциалом клетки?'},
+  {d:'Средний+', q:'В каком месте темы у меня ещё осталось затруднение и что именно нужно уточнить?'},
+  {d:'Высокий', q:'Как по значениям водного потенциала определить направление движения воды между двумя системами?'},
+  {d:'Высокий', q:'Какую ошибку при сравнении отрицательных значений водного потенциала я теперь смогу избежать?'},
+  {d:'Высокий+', q:'Сформулируй главный вывод урока так, чтобы по нему другой ученик понял смысл водного потенциала и его роль в растении.'}
+];
+
+const states = [0,1,2].map(()=>({fill:0, level:0, active:false, pointer:null, lastY:null, lastT:null, velocity:0, tilt:0, overflow:false, answered:false}));
+let totalChildren = 24;
+let completed = 0;
+let pageScale = 1;
+
+const grid = document.getElementById('cellsGrid');
+const toast = document.getElementById('toast');
+const progressText = document.getElementById('progressText');
+const progressFill = document.getElementById('progressFill');
+const childrenCount = document.getElementById('childrenCount');
+
+function cellHTML(i){
+  const scale = Array.from({length:10},(_,n)=>`<span>${n+1}</span>`).join('');
+  return `
+    <article class="cell-card" id="card-${i}">
+      <div class="burst-ring"></div>
+      <div class="x-overlay" id="x-${i}"><div class="x-icon">×</div></div>
+      <div class="card-head">
+        <div class="student-badge"><span class="student-no">${i+1}</span><span>Ученик ${i+1}</span></div>
+        <div class="level-pill" id="levelPill-${i}">Уровень 0 / 10</div>
+      </div>
+      <div class="plant-cell-wrap">
+        <div class="plant-cell" id="cell-${i}">
+          <div class="chloroplast c1"></div><div class="chloroplast c2"></div><div class="chloroplast c3"></div><div class="chloroplast c4"></div>
+          <div class="nucleus"></div>
+          <div class="vacuole" id="vacuole-${i}">
+            <div class="water" id="water-${i}"><div class="water-surface" id="surface-${i}"></div><div class="water-glint"></div></div>
+          </div>
+          <div class="scale">${scale}</div>
+        </div>
+        <div class="finger-hint" id="hint-${i}">☝️ Проведи пальцем вверх</div>
+      </div>
+      <div class="question-panel empty" id="question-${i}">Подними уровень воды и отпусти палец — появится вопрос выбранной сложности.</div>
+    </article>`;
+}
+
+grid.innerHTML = [0,1,2].map(cellHTML).join('');
+
+function clamp(v,min,max){return Math.max(min,Math.min(max,v))}
+function showToast(msg){toast.textContent=msg;toast.classList.add('show');clearTimeout(showToast.t);showToast.t=setTimeout(()=>toast.classList.remove('show'),2200)}
+
+function setFill(i, raw, velocity=0){
+  const s=states[i];
+  s.fill=raw;
+  s.velocity=velocity;
+  const safeHeight=clamp(raw,0,100);
+  document.getElementById(`water-${i}`).style.height = safeHeight + '%';
+  const level=clamp(Math.ceil(safeHeight/10),0,10);
+  s.level=level;
+  document.getElementById(`levelPill-${i}`).textContent=`Уровень ${level} / 10`;
+  document.getElementById(`hint-${i}`).style.opacity=safeHeight>7?'.18':'1';
+  const tilt=clamp(-velocity*0.22,-10,10);
+  s.tilt=tilt;
+  const surf=document.getElementById(`surface-${i}`);
+  surf.style.setProperty('--tilt',tilt.toFixed(1)+'deg');
+  surf.style.setProperty('--stretch',(1+Math.min(Math.abs(tilt)/55,.18)).toFixed(2));
+}
+
+function dampSurface(i){
+  const s=states[i];
+  if(s.active) return;
+  s.tilt*=.78;
+  const surf=document.getElementById(`surface-${i}`);
+  surf.style.setProperty('--tilt',s.tilt.toFixed(2)+'deg');
+  surf.style.setProperty('--stretch',(1+Math.min(Math.abs(s.tilt)/55,.18)).toFixed(2));
+  if(Math.abs(s.tilt)>.2) requestAnimationFrame(()=>dampSurface(i));
+  else {s.tilt=0;surf.style.setProperty('--tilt','0deg');surf.style.setProperty('--stretch','1')}
+}
+
+function fillFromPointer(i,e){
+  const vac=document.getElementById(`vacuole-${i}`);
+  const r=vac.getBoundingClientRect();
+  const now=performance.now();
+  const y=e.clientY;
+  const raw=((r.bottom-y)/r.height)*100;
+  const s=states[i];
+  let velocity=0;
+  if(s.lastY!==null && s.lastT!==null){
+    const dt=Math.max(8,now-s.lastT);
+    velocity=(y-s.lastY)/(dt/16.67);
+  }
+  s.lastY=y;s.lastT=now;
+  setFill(i,clamp(raw,0,122),velocity);
+  if(raw>101.5) s.overflow=true;
+}
+
+function onDown(i,e){
+  const s=states[i];
+  if(s.overflow) return;
+  s.active=true;s.pointer=e.pointerId;s.lastY=e.clientY;s.lastT=performance.now();s.overflow=false;
+  document.getElementById(`cell-${i}`).classList.add('dragging');
+  e.currentTarget.setPointerCapture(e.pointerId);
+  fillFromPointer(i,e);
+}
+function onMove(i,e){
+  const s=states[i]; if(!s.active || s.pointer!==e.pointerId) return;
+  fillFromPointer(i,e);
+}
+function onUp(i,e){
+  const s=states[i]; if(!s.active || s.pointer!==e.pointerId) return;
+  s.active=false;s.pointer=null;document.getElementById(`cell-${i}`).classList.remove('dragging');
+  try{e.currentTarget.releasePointerCapture(e.pointerId)}catch(_){ }
+  if(s.overflow || s.fill>101.5){burst(i);return}
+  const snapped=clamp(Math.max(1,Math.round(s.fill/10)),1,10);
+  s.level=snapped;s.fill=snapped*10;setFill(i,s.fill,s.velocity);dampSurface(i);showQuestion(i,snapped);
+}
+
+function showQuestion(i,level){
+  const p=document.getElementById(`question-${i}`);
+  const data=questions[level-1];
+  p.classList.remove('empty');
+  p.innerHTML=`
+    <div class="q-top"><span class="q-level">Уровень ${level}</span><span class="difficulty">${data.d}</span></div>
+    <div class="q-text">${data.q}</div>
+    <div class="q-actions"><button class="done-btn" onclick="markDone(${i})">✓ Готово</button><button class="retry-btn" onclick="resetCell(${i})">↻ Другой уровень</button></div>`;
+}
+
+function burst(i){
+  const s=states[i]; s.active=false;s.overflow=true;s.level=0;
+  const card=document.getElementById(`card-${i}`);const x=document.getElementById(`x-${i}`);
+  card.classList.add('burst');x.classList.add('show');
+  document.getElementById(`levelPill-${i}`).textContent='Переполнение';
+  const q=document.getElementById(`question-${i}`);q.classList.add('empty');q.innerHTML=`<div style="color:#ff9aac;font-weight:900;font-size:16px">Клетка переполнена — вопрос не открывается.</div><div class="q-actions" style="justify-content:center"><button class="retry-btn" onclick="resetCell(${i})">Восстановить клетку</button></div>`;
+  showToast('❌ Клетка переполнена. Вода вышла за пределы 100%.');
+}
+
+window.resetCell=function(i){
+  const s=states[i];Object.assign(s,{fill:0,level:0,active:false,pointer:null,lastY:null,lastT:null,velocity:0,tilt:0,overflow:false,answered:false});
+  const card=document.getElementById(`card-${i}`);card.classList.remove('burst');document.getElementById(`x-${i}`).classList.remove('show');
+  setFill(i,0,0);document.getElementById(`levelPill-${i}`).textContent='Уровень 0 / 10';document.getElementById(`hint-${i}`).style.opacity='1';
+  const q=document.getElementById(`question-${i}`);q.classList.add('empty');q.innerHTML='Подними уровень воды и отпусти палец — появится вопрос выбранной сложности.';
+}
+
+window.markDone=function(i){
+  if(completed<totalChildren) completed++;
+  updateProgress();
+  showToast(`✅ Ответ принят. Участников: ${completed} из ${totalChildren}`);
+  if(completed>=totalChildren){
+    document.getElementById('finishText').textContent=`Все ${totalChildren} учащихся приняли участие в рефлексии.`;
+    document.getElementById('finishModal').classList.add('show');
+  }
+  setTimeout(()=>resetCell(i),350);
+}
+
+for(let i=0;i<3;i++){
+  const el=document.getElementById(`cell-${i}`);
+  el.addEventListener('pointerdown',e=>onDown(i,e));
+  el.addEventListener('pointermove',e=>onMove(i,e));
+  el.addEventListener('pointerup',e=>onUp(i,e));
+  el.addEventListener('pointercancel',e=>onUp(i,e));
+}
+
+function updateProgress(){
+  progressText.textContent=`${completed} / ${totalChildren}`;
+  progressFill.style.width=(Math.min(100,completed/Math.max(1,totalChildren)*100))+'%';
+}
+function setChildren(v){
+  totalChildren=clamp(parseInt(v||1),1,40);childrenCount.value=totalChildren;
+  if(completed>totalChildren) completed=totalChildren;updateProgress();
+}
+childrenCount.addEventListener('change',e=>setChildren(e.target.value));
+document.getElementById('childMinus').onclick=()=>setChildren(totalChildren-1);
+document.getElementById('childPlus').onclick=()=>setChildren(totalChildren+1);
+
+document.getElementById('zoomIn').onclick=()=>{pageScale=clamp(pageScale+.05,.8,1.35);document.documentElement.style.setProperty('--scale',pageScale)};
+document.getElementById('zoomOut').onclick=()=>{pageScale=clamp(pageScale-.05,.8,1.35);document.documentElement.style.setProperty('--scale',pageScale)};
+document.getElementById('resetAll').onclick=()=>{completed=0;updateProgress();for(let i=0;i<3;i++)resetCell(i);showToast('↻ Рефлексия начата заново')};
+document.getElementById('fullscreenBtn').onclick=async()=>{try{if(!document.fullscreenElement) await document.documentElement.requestFullscreen(); else await document.exitFullscreen()}catch(_){showToast('Полноэкранный режим недоступен в этом браузере')}};
+document.getElementById('closeFinish').onclick=()=>document.getElementById('finishModal').classList.remove('show');
+
+updateProgress();
+</script>
+</body>
+</html>
